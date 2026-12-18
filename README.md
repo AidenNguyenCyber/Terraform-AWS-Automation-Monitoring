@@ -11,8 +11,6 @@ I completed **four independent Terraform labs** focused on tasks that come after
 
 I defined or updated the resources in Terraform, reviewed each plan, applied the change, and checked the output.
 
-I completed the four KodeKloud exercises separately. They did not form a connected environment or a working monitoring system.
-
 **Technologies:** Terraform · AWS provider · Amazon CloudWatch · Amazon EC2 · Amazon S3 · Linux CLI · HCL · Terraform state
 
 ## The Four Labs
@@ -26,7 +24,7 @@ I completed the four KodeKloud exercises separately. They did not form a connect
 
 ![Conceptual overview of four separate Terraform automation and monitoring exercises](images/automation-monitoring-overview.png)
 
-*The overview separates the labs. Actual Terraform execution output is shown in the screenshots under each section.*
+*Each section below includes the Terraform output for that exercise.*
 
 ## 1. CloudWatch CPU Alarm: Lab 11
 
@@ -78,11 +76,11 @@ The stream uses `aws_cloudwatch_log_group.xfusion.name` to refer to its group, s
 
 ![Terraform output confirming creation of a CloudWatch log group and log stream](images/02-cloudwatch-logging.png)
 
-The group and stream were ready, but I did not configure an application or CloudWatch Agent to send events. Log collection, searches, and alerts remained untested. The resource reference let Terraform handle the creation order.
+The group and stream were created, but I did not configure an application or CloudWatch Agent to send events. Log collection, searches, and alerts remained untested.
 
 ## 3. Resize an Existing EC2 Instance: Lab 25
 
-**Scenario:** The team wanted to reduce the compute capacity of an underutilized instance, `xfusion-ec2`, without replacing the server. This was a change-management exercise, different from the earlier labs that created new resources.
+**Scenario:** The team wanted to reduce the compute capacity of an underutilized instance, `xfusion-ec2`, without replacing the server.
 
 The existing EC2 resource was already represented in Terraform state. In `main.tf`, I changed the instance type while leaving its other settings unchanged:
 
@@ -95,13 +93,13 @@ instance_type = "t2.micro"
 instance_type = "t2.nano"
 ```
 
-Terraform state associated `aws_instance.ec2` with the existing AWS instance ID. That association mattered: changing the configuration alone would not be enough to identify the right existing resource without the state mapping.
+Terraform state associated `aws_instance.ec2` with the existing AWS instance ID. That mapping let Terraform apply the configuration change to the intended instance.
 
 During `terraform plan`, the instance was marked for an **in-place update**, not replacement. The apply operation refreshed the managed resource, modified the instance, and finished with **0 added, 1 changed, 0 destroyed**.
 
 ![Terraform output verifying the EC2 instance size changed in place](images/03-ec2-instance-resize.png)
 
-I checked the plan carefully here because an in-place update and a replacement would affect the existing server differently.
+I checked that the plan would update the intended instance and would not replace it.
 
 Terraform reported a successful in-place change from `t2.micro` to `t2.nano`. I did not capture the final running state, uptime, or cost savings. For a production resize, I would plan for a possible stop/start interruption and check the workload afterward.
 
@@ -127,7 +125,7 @@ Here, `aws_s3_bucket.s3_ran_bucket.id` points to the existing bucket resource. T
 
 ![Terraform output confirming S3 bucket versioning was enabled](images/04-s3-bucket-versioning.png)
 
-The apply output also included a **deprecation warning** for `acl = "private"` in the existing bucket configuration. This warning did not block the versioning change. For maintainable configurations, ACLs should be managed using the current provider-supported approach rather than leaving deprecated arguments in place.
+The apply output also included a **deprecation warning** for `acl = "private"` in the existing bucket configuration. This warning did not block the versioning change. The existing ACL configuration still needs to be updated to the AWS provider's supported approach.
 
 I enabled versioning without uploading, overwriting, deleting, or restoring sample objects. A recovery test would be the next step. Versioning also needs to fit the workload's wider backup and retention plan.
 
@@ -147,7 +145,7 @@ terraform apply
 - **`plan`** showed the intended create or update operations before changing infrastructure.
 - **`apply`** executed the reviewed configuration and reported the result.
 
-I checked the Terraform execution output for each change. The table separates those results from application and service tests that I did not perform.
+The Terraform output confirmed the configuration changes below. The final column lists what the saved results do not verify.
 
 | Lab | What was confirmed | What was not tested |
 |---|---|---|
@@ -156,20 +154,20 @@ I checked the Terraform execution output for each change. The table separates th
 | EC2 resize | Existing instance updated in place | Final running state or measured savings |
 | S3 versioning | Versioning resource enabled | Object version restoration |
 
-## Troubleshooting and Practical Lessons
+## Configuration and Troubleshooting Notes
 
-The main lessons came from reading the plans, resource references, and provider warnings.
+The plans, resource references, and provider warnings identified several points to check when repeating these changes.
 
-**Resource references and dependencies.** In the logging and S3 labs, referring to an existing Terraform resource made the relationship explicit. I learned why this is safer and easier to maintain than repeatedly hardcoding names or IDs.
+**Resource references and dependencies.** In the logging and S3 labs, referring to an existing Terraform resource made the relationship explicit. This kept names and IDs consistent across related resources.
 
 **Create versus update.** In Lab 25, the plan showed one existing EC2 resource changing in place. Reading the plan before applying matters because unexpectedly replacing a resource could disrupt a workload.
 
-**Warnings are different from failures.** Lab 28 completed even though the AWS provider warned about the deprecated S3 bucket ACL argument. The deployment worked, but the warning identified configuration that should eventually be updated.
+**Provider warnings.** Lab 28 completed even though the AWS provider warned about the deprecated S3 bucket ACL argument. The deployment worked, but the warning identified configuration that should eventually be updated.
 
 **Test the service after configuration.** On a repeat run, I would trigger the alarm, send an event to the stream, and restore an older object version. Those checks would take the exercises beyond successful resource creation.
 
-## What I practiced
+## Managing Existing Resources
 
-I practiced updating existing resources as well as creating new ones. Reading the plan helped me see whether Terraform would add, change, or replace a resource, while state and references connected the configuration to the intended targets. The next work would be service testing; these labs did not include a production deployment or measured savings.
+The EC2 resize and S3 versioning exercises used resources already tracked in Terraform state. Checking that state and reviewing the plan helped confirm which existing resources would change and whether Terraform intended to replace them. On a repeat run, I would also record the application checks after each change. These were separate lab exercises, and I did not measure operational savings.
 
-**Skills practiced:** Terraform / HCL · CloudWatch metric alarms · CloudWatch Logs · AWS EC2 instance management · S3 versioning · Resource references · Terraform state · Infrastructure change review · AWS operational fundamentals
+**Technical areas:** Terraform / HCL · CloudWatch metric alarms · CloudWatch Logs · AWS EC2 instance management · S3 versioning · Resource references · Terraform state · Infrastructure change review · AWS operational fundamentals
