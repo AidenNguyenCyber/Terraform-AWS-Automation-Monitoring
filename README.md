@@ -1,17 +1,17 @@
 # AWS Automation and Monitoring with Terraform
 
 **CloudWatch monitoring and logging · EC2 resource management · S3 versioning**  
-KodeKloud — Nautilus DevOps hands-on Terraform labs
+KodeKloud: Nautilus DevOps hands-on Terraform labs
 
 ![Owl-themed AWS automation and monitoring illustration](images/automation-monitoring-cover.jpg)
 
-## Project Overview
+## Overview
 
 I completed **four independent Terraform labs** focused on tasks that come after initial cloud infrastructure deployment: defining a CPU alarm, preparing centralized logging, changing an existing EC2 instance's size, and enabling versioning on an existing S3 bucket.
 
-The common theme was managing AWS operations through Infrastructure as Code (IaC). Instead of making each change manually in the console, I defined or updated Terraform resources, reviewed the proposed actions, applied them, and checked the reported outcomes.
+I defined or updated the resources in Terraform, reviewed each plan, applied the change, and checked the output.
 
-**These are separate KodeKloud exercises, not one connected AWS environment or a production monitoring system.** The examples below reflect the configurations and results recorded in my labs.
+I completed the four KodeKloud exercises separately. They did not form a connected environment or a working monitoring system.
 
 **Technologies:** Terraform · AWS provider · Amazon CloudWatch · Amazon EC2 · Amazon S3 · Linux CLI · HCL · Terraform state
 
@@ -28,7 +28,7 @@ The common theme was managing AWS operations through Infrastructure as Code (IaC
 
 *The overview separates the labs. Actual Terraform execution output is shown in the screenshots under each section.*
 
-## 1. CloudWatch CPU Alarm — Lab 11
+## 1. CloudWatch CPU Alarm: Lab 11
 
 **Scenario:** The Nautilus DevOps team wanted to define a repeatable CPU monitoring rule for its AWS environment. The exercise used a CloudWatch metric alarm rather than configuring a threshold manually through the console.
 
@@ -53,9 +53,9 @@ The configuration uses the **average CPU utilization over a five-minute period**
 
 ![Terraform output confirming creation of the CloudWatch CPU alarm](images/01-cloudwatch-cpu-alarm.png)
 
-**Important limit:** The configuration did not include an EC2 `InstanceId` dimension or an alarm action. The screenshot proves the alarm resource was created, **not** that a specific server was monitored, a threshold was breached, or a notification was delivered. A practical next step would be to bind the alarm to an intended instance and test its behavior.
+The alarm configuration did not include an EC2 `InstanceId` dimension or an action. I created the resource, but did not test monitoring of a specific instance, a threshold breach, or a notification. A follow-up exercise would add the intended instance and test the alarm.
 
-## 2. CloudWatch Log Group and Stream — Lab 21
+## 2. CloudWatch Log Group and Stream: Lab 21
 
 **Scenario:** Centralized logs can make application troubleshooting easier, but applications first need a destination for their log events. This lab created the basic CloudWatch Logs structure.
 
@@ -72,15 +72,15 @@ resource "aws_cloudwatch_log_stream" "xfusion" {
 }
 ```
 
-The meaningful part is the reference `aws_cloudwatch_log_group.xfusion.name`. Instead of typing the same group name twice, the stream uses the value from the group resource. Terraform can recognize this dependency and create the log group before its stream.
+The stream uses `aws_cloudwatch_log_group.xfusion.name` to refer to its group, so I only needed to define the name once. Terraform can recognize this dependency and create the log group before its stream.
 
 **Result:** The apply output showed the log group being created first, followed by the stream: **2 added, 0 changed, 0 destroyed**.
 
 ![Terraform output confirming creation of a CloudWatch log group and log stream](images/02-cloudwatch-logging.png)
 
-**Important limit:** No application or CloudWatch Agent was configured to send log events. This verified **logging infrastructure provisioning**, not operational log collection, search, or alerting. The exercise helped me understand how Terraform connects related resources without manually coordinating their creation order.
+The group and stream were ready, but I did not configure an application or CloudWatch Agent to send events. Log collection, searches, and alerts remained untested. The resource reference let Terraform handle the creation order.
 
-## 3. Resize an Existing EC2 Instance — Lab 25
+## 3. Resize an Existing EC2 Instance: Lab 25
 
 **Scenario:** The team wanted to reduce the compute capacity of an underutilized instance, `xfusion-ec2`, without replacing the server. This was a change-management exercise, different from the earlier labs that created new resources.
 
@@ -101,11 +101,11 @@ During `terraform plan`, the instance was marked for an **in-place update**, not
 
 ![Terraform output verifying the EC2 instance size changed in place](images/03-ec2-instance-resize.png)
 
-**Why it matters:** Terraform can manage changes to existing infrastructure, not only initial provisioning. The plan helped me distinguish an update from a destroy-and-recreate operation before approving it.
+I checked the plan carefully here because an in-place update and a replacement would affect the existing server differently.
 
-**Verification limit:** The screenshot confirms Terraform's successful in-place change from `t2.micro` to `t2.nano`. It does not independently verify the instance's final **running** status, uptime, or actual cost savings. EC2 resizing can also involve a stop/start interruption, so production changes require scheduling and workload checks.
+Terraform reported a successful in-place change from `t2.micro` to `t2.nano`. I did not capture the final running state, uptime, or cost savings. For a production resize, I would plan for a possible stop/start interruption and check the workload afterward.
 
-## 4. Enable S3 Bucket Versioning — Lab 28
+## 4. Enable S3 Bucket Versioning: Lab 28
 
 **Scenario:** The team needed a way to retain previous versions of objects in an existing S3 bucket, reducing the risk associated with accidental overwrites or deletions.
 
@@ -129,7 +129,7 @@ Here, `aws_s3_bucket.s3_ran_bucket.id` points to the existing bucket resource. T
 
 The apply output also included a **deprecation warning** for `acl = "private"` in the existing bucket configuration. This warning did not block the versioning change. For maintainable configurations, ACLs should be managed using the current provider-supported approach rather than leaving deprecated arguments in place.
 
-**Verification limit:** No sample objects were uploaded, overwritten, deleted, or restored to test version recovery. The result demonstrates versioning configuration, not a completed recovery exercise. S3 versioning is useful protection, but it is not a replacement for a full backup and retention strategy.
+I enabled versioning without uploading, overwriting, deleting, or restoring sample objects. A recovery test would be the next step. Versioning also needs to fit the workload's wider backup and retention plan.
 
 ---
 
@@ -147,7 +147,7 @@ terraform apply
 - **`plan`** showed the intended create or update operations before changing infrastructure.
 - **`apply`** executed the reviewed configuration and reported the result.
 
-The main verification method was the **Terraform execution output**, not separate live AWS Console screenshots. I treat an `Apply complete` message as evidence that Terraform completed the requested operation, while keeping it distinct from testing the actual application, alarm, logs, or recovery behavior afterward.
+I checked the Terraform execution output for each change. The table separates those results from application and service tests that I did not perform.
 
 | Lab | What was confirmed | What was not tested |
 |---|---|---|
@@ -158,7 +158,7 @@ The main verification method was the **Terraform execution output**, not separat
 
 ## Troubleshooting and Practical Lessons
 
-These labs had fewer runtime failures than some of my earlier projects, but they introduced several important administrative distinctions.
+The main lessons came from reading the plans, resource references, and provider warnings.
 
 **Resource references and dependencies.** In the logging and S3 labs, referring to an existing Terraform resource made the relationship explicit. I learned why this is safer and easier to maintain than repeatedly hardcoding names or IDs.
 
@@ -166,12 +166,10 @@ These labs had fewer runtime failures than some of my earlier projects, but they
 
 **Warnings are different from failures.** Lab 28 completed even though the AWS provider warned about the deprecated S3 bucket ACL argument. The deployment worked, but the warning identified configuration that should eventually be updated.
 
-**Infrastructure setup is not the same as end-to-end validation.** A created CPU alarm is not proof it fired. A log stream is not proof events reached it. Similarly, enabling bucket versioning is not proof that restoring a previous object version was tested. Recording these boundaries makes the project more useful than describing every successful `apply` as a fully operational service.
+**Test the service after configuration.** On a repeat run, I would trigger the alarm, send an event to the stream, and restore an older object version. Those checks would take the exercises beyond successful resource creation.
 
-## Operational Relevance
+## What I practiced
 
-Together, these **four separate labs** demonstrate how Terraform can support AWS operations beyond the initial deployment: establishing monitoring configuration, preparing logging destinations, modifying existing compute resources, and adding data-protection settings to existing storage.
-
-The practical skills are **configuration as code, reviewing planned changes, understanding Terraform state and dependencies, and verifying exactly what changed**. No production deployment, measured savings, complete monitoring pipeline, or end-to-end recovery test was performed.
+I practiced updating existing resources as well as creating new ones. Reading the plan helped me see whether Terraform would add, change, or replace a resource, while state and references connected the configuration to the intended targets. The next work would be service testing; these labs did not include a production deployment or measured savings.
 
 **Skills practiced:** Terraform / HCL · CloudWatch metric alarms · CloudWatch Logs · AWS EC2 instance management · S3 versioning · Resource references · Terraform state · Infrastructure change review · AWS operational fundamentals
